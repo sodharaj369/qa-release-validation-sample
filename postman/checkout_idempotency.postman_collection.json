@@ -1,0 +1,173 @@
+{
+  "info": {
+    "name": "PayDemo Checkout Idempotency (QA Sample)",
+    "_postman_id": "a1b2c3d4-0001-4000-8000-000000000001",
+    "description": "Demo Postman collection for validating payment checkout, 504 timeout retries, and order-state reconciliation using synthetic data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Checkout - Initial Request (Simulated 504 Timeout)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Gateway returns 504 timeout after server capture', function () {",
+              "    pm.expect(pm.response.code).to.eql(504);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" },
+          { "key": "X-Demo-Fault-Inject", "value": "timeout-after-capture" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"amount_pence\": {{amountPence}},\n  \"currency\": \"GBP\",\n  \"payment_method_token\": \"tok_visa_demo_4242\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/payments/checkout",
+          "host": ["{{baseUrl}}"],
+          "path": ["v1", "payments", "checkout"]
+        }
+      }
+    },
+    {
+      "name": "2. Checkout - Client Retry (Same Idempotency-Key)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Retry returns 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Payment status is CAPTURED and replayed idempotently', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.eql('CAPTURED');",
+              "    pm.expect(body.order_id).to.eql(pm.environment.get('orderId'));",
+              "    pm.expect(body.amount_pence).to.eql(Number(pm.environment.get('amountPence')));",
+              "    pm.environment.set('paymentId', body.payment_id);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"amount_pence\": {{amountPence}},\n  \"currency\": \"GBP\",\n  \"payment_method_token\": \"tok_visa_demo_4242\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/payments/checkout",
+          "host": ["{{baseUrl}}"],
+          "path": ["v1", "payments", "checkout"]
+        }
+      }
+    },
+    {
+      "name": "3. Verify Customer-Visible Order Status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Order is PAID with single captured payment', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.order_status).to.eql('PAID');",
+              "    pm.expect(body.payment_id).to.eql(pm.environment.get('paymentId'));",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/v1/orders/{{orderId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["v1", "orders", "{{orderId}}"]
+        }
+      }
+    },
+    {
+      "name": "4. Negative - Missing Idempotency-Key",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Missing Idempotency-Key returns 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"amount_pence\": {{amountPence}},\n  \"currency\": \"GBP\",\n  \"payment_method_token\": \"tok_visa_demo_4242\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/payments/checkout",
+          "host": ["{{baseUrl}}"],
+          "path": ["v1", "payments", "checkout"]
+        }
+      }
+    },
+    {
+      "name": "5. Negative - Same Key with Altered Amount",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Payload mismatch on reused Idempotency-Key returns 422', function () {",
+              "    pm.response.to.have.status(422);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"amount_pence\": 9900,\n  \"currency\": \"GBP\",\n  \"payment_method_token\": \"tok_visa_demo_4242\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/payments/checkout",
+          "host": ["{{baseUrl}}"],
+          "path": ["v1", "payments", "checkout"]
+        }
+      }
+    }
+  ]
+}
