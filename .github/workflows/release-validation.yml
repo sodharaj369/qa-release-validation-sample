@@ -1,0 +1,33 @@
+name: Release Validation CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install sqlite3 CLI
+        run: sudo apt-get update && sudo apt-get install -y sqlite3
+
+      - name: Run API Idempotency & SQL Reconciliation Suite
+        run: node scripts/run-validation.js
+
+      - name: Upload HTML Validation Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-validation-report
+          path: reports/index.html
+          retention-days: 30

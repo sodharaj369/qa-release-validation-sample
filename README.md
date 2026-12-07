@@ -1,5 +1,7 @@
 # QA Release Validation Sample — Payment Checkout Idempotency
 
+[![Release Validation CI](https://github.com/sodharaj369/qa-release-validation-sample/actions/workflows/release-validation.yml/badge.svg)](https://github.com/sodharaj369/qa-release-validation-sample/actions/workflows/release-validation.yml)
+
 > **Demo Notice:** This repository is a **public, synthetic QA work sample** created to demonstrate risk-based test planning, defect reporting, API + SQL reconciliation, and release-readiness decision-making. All endpoints, IDs, amounts, and database records are fictional.
 
 ---
@@ -39,7 +41,17 @@ While the API and UI returned `200 OK` (`CAPTURED`) on retry, **SQL reconciliati
 
 ---
 
+## Run Automated Verification Locally
+
+Requires Node.js 18+ (plus `sqlite3` CLI if available on PATH) and generates `reports/index.html`:
+
+```bash
+node scripts/run-validation.js
+```
+
+---
+
 ## Author
 
 **Raj Sodha** — Senior QA Engineer (Web, Mobile, REST API & SQL Validation)  
-Portfolio: [sodharaj369.github.io](https://sodharaj369.github.io/sodharaj.github.io/) · GitHub: [@sodharaj369](https://github.com/sodharaj369) · LinkedIn: [in/sodharaj369](https://www.linkedin.com/in/sodharaj369/)
+Portfolio: [sodharaj369.github.io](https://sodharaj369.github.io/) · GitHub: [@sodharaj369](https://github.com/sodharaj369) · LinkedIn: [in/sodharaj369](https://www.linkedin.com/in/sodharaj369/)
